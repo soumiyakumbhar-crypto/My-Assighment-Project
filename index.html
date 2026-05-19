@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MyStore – Modern Tech Accessories</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Browse curated tech accessories, chargers, and headphones at MyStore." />
+  <style>
+    /* ---------- CSS (INLINE FOR ONE-PAGE VERSION) ---------- */
+    :root {
+      --bg: #cbcdd6;
+      --surface: #14200b31;
+      --surface-soft: #444547;
+      --primary: #141414;
+      --accent: #e2d6d4;
+      --text: #e6e9ee;
+      --muted: #171817;
+      --radius: 0.75rem;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: radial-gradient(circle at top, #1e293b, var(--bg));
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header, footer {
+      background: rgba(15,23,42,0.9);
+      backdrop-filter: blur(10px);
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    nav a { color: var(--text); margin-right: 1rem; text-decoration: none; }
+    main { flex: 1; max-width: 1100px; margin: auto; padding: 1rem; }
+    .page { display: none; }
+    .page-active { display: block; }
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px,1fr));
+      gap: 1rem;
+    }
+    .product-card {
+      background: var(--surface-soft);
+      padding: 1rem;
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      gap: .5rem;
+    }
+    .product-card img {
+      width: 100%; height: 150px; object-fit: cover; border-radius: .5rem;
+    }
+    .product-card button {
+      margin-top: auto;
+      padding: .5rem;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg,var(--primary),var(--accent));
+      color: white;
+      cursor: pointer;
+    }
+    .filters { display: flex; gap: 1rem; margin-bottom: 1rem; }
+    .cart-item { display: flex; justify-content: space-between; padding: .5rem 0; border-bottom: 1px solid #1f2937; }
+    .cart-item button { background: none; border: none; color: #fca5a5; cursor: pointer; }
+    input, select, textarea {
+      width: 100%; padding: .5rem; border-radius: .5rem;
+      background: var(--surface); border: 1px solid #1f2937; color: var(--text);
+    }
+    button[type="submit"] {
+      width: 100%; padding: .6rem; border-radius: 999px;
+      background: var(--primary); border: none; color: white;
+    }
+    .error { color: #fca5a5; font-size: .8rem; }
+    .success { color: #4ade80; font-size: .9rem; }
+  </style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<header>
+  <h2>My Personal Store</h2>
+  <nav>
+    <a href="/" data-link>Home</a>
+    <a href="/products" data-link>Products</a>
+    <a href="/cart" data-link>Cart (<span id="cart-count">0</span>)</a>
+  </nav>
+</header>
+
+<main id="app">
+
+  <!-- HOME PAGE -->
+  <section id="page-home" class="page page-active">
+    <h1>Modern tech for everyday life</h1>
+    <p>Featured tech accessories curated for quality and performance.</p>
+    <h2>Featured Products</h2>
+    <div id="featured-grid" class="product-grid"></div>
+  </section>
+
+  <!-- PRODUCTS PAGE -->
+  <section id="page-products" class="page">
+    <h1>Product Catalog</h1>
+    <div class="filters">
+      <label>Category
+        <select id="category-filter">
+          <option value="all">All</option>
+          <option value="headphones">Headphones</option>
+          <option value="chargers">Chargers</option>
+          <option value="accessories">Accessories</option>
+        </select>
+      </label>
+      <label>Max Price (€)
+        <input type="number" id="price-filter" min="0">
+      </label>
+    </div>
+    <div id="catalog-grid" class="product-grid"></div>
+  </section>
+
+  <!-- CART PAGE -->
+  <section id="page-cart" class="page">
+    <h1>Your Cart</h1>
+    <ul id="cart-items"></ul>
+    <p><strong>Subtotal:</strong> <span id="cart-subtotal">€0.00</span></p>
+
+    <h2>Checkout</h2>
+    <form id="checkout-form" novalidate>
+      <label>Name<input id="name" required></label>
+      <span id="name-error" class="error"></span>
+
+      <label>Email<input id="email" type="email" required></label>
+      <span id="email-error" class="error"></span>
+
+      <label>Address<textarea id="address" required></textarea></label>
+      <span id="address-error" class="error"></span>
+      <button type="submit">Place Order</button>
+      <p id="checkout-success" class="success"></p>
+    </form>
+  </section>
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2026 My Personal Store</p>
+</footer>
+
+<script>
+  /* ---------- JAVASCRIPT (INLINE FOR ONE-PAGE VERSION) ---------- */
+
+  const products = [
+    { id:1, name:"Wireless Headphones", category:"headphones", price:79.99, image:"\https://www.google.com/imgres?q=headphones&imgurl=https%3A%2F%2Fi5.walmartimages.com%2Fdfw%2F4ff9c6c9-ba73%2Fk2-_fe933282-0b4e-4cea-914b-b4763a31a5e5.v1.jpg%3FodnHeight%3D568%26odnWidth%3D568%26odnBg%3D%26odnDynImageQuality%3D70&imgrefurl=https%3A%2F%2Fwww.walmart.com%2Fcp%2Fheadphones%2F1095191&docid=QOJGNxZDGPsJbM&tbnid=pH4koDHS0iFiLM&vet=12ahUKEwib2s282cSUAxV_SPEDHa20KKwQnPAOegQIFBAB..i&w=568&h=568&hcb=2&ved=2ahUKEwib2s282cSUAxV_SPEDHa20KKwQnPAOegQIFBAB" },
+    { id:2, name:"USB‑C Fast Charger", category:"chargers", price:24.99, image:"https://via.placeholder.com/400x250?text=Charger" },
+    { id:3, name:"Laptop Sleeve", category:"accessories", price:29.99, image:"https://via.placeholder.com/400x250?text=Sleeve" },
+    { id:4, name:"Noise‑Cancelling Earbuds", category:"headphones", price:59.99, image:"https://via.placeholder.com/400x250?text=Earbuds" },
+    { id:5, name:"MagSafe Charger", category:"chargers", price:39.99, image:"https://via.placeholder.com/400x250?text=MagSafe" },
+  ];
+
+  const state = { cart: [] };
+
+  const pages = {
+    "/": document.getElementById("page-home"),
+    "/products": document.getElementById("page-products"),
+    "/cart": document.getElementById("page-cart")
+  };
+
+  function renderRoute(path) {
+    Object.values(pages).forEach(p => p.classList.remove("page-active"));
+    (pages[path] || pages["/"]).classList.add("page-active");
+  }
+
+  function navigate(path) {
+    history.pushState({}, "", path);
+    renderRoute(path);
+  }
+
+  document.addEventListener("click", e => {
+    const link = e.target.closest("a[data-link]");
+    if (!link) return;
+    e.preventDefault();
+    navigate(new URL(link.href).pathname);
+  });
+
+  window.addEventListener("popstate", () => renderRoute(location.pathname));
+
+  function createCard(p) {
+    const card = document.createElement("article");
+    card.className = "product-card";
+    card.innerHTML = `
+      <img src="${p.image}" alt="${p.name}">
+      <h3>${p.name}</h3>
+      <p>€${p.price.toFixed(2)}</p>
+      <button data-id="${p.id}">Add to Cart</button>
+    `;
+    card.querySelector("button").onclick = () => addToCart(p.id);
+    return card;
+  }
+
+  function renderFeatured() {
+    const grid = document.getElementById("featured-grid");
+    grid.innerHTML = "";
+    products.slice(0,3).forEach(p => grid.appendChild(createCard(p)));
+  }
+
+  function renderCatalog(list) {
+    const grid = document.getElementById("catalog-grid");
+    grid.innerHTML = "";
+    list.forEach(p => grid.appendChild(createCard(p)));
+  }
+
+  function applyFilters() {
+    const cat = document.getElementById("category-filter").value;
+    const max = parseFloat(document.getElementById("price-filter").value);
+    let list = [...products];
+    if (cat !== "all") list = list.filter(p => p.category === cat);
+    if (!isNaN(max)) list = list.filter(p => p.price <= max);
+    renderCatalog(list);
+  }
+
+  function addToCart(id) {
+    const item = state.cart.find(i => i.id === id);
+    if (item) item.qty++;
+    else state.cart.push({ ...products.find(p => p.id === id), qty:1 });
+    updateCart();
+  }
+
+  function removeFromCart(id) {
+    state.cart = state.cart.filter(i => i.id !== id);
+    updateCart();
+  }
+
+  function updateCart() {
+    const list = document.getElementById("cart-items");
+    const subtotalEl = document.getElementById("cart-subtotal");
+    const countEl = document.getElementById("cart-count");
+
+    list.innerHTML = "";
+    let subtotal = 0, count = 0;
+
+    state.cart.forEach(item => {
+      subtotal += item.price * item.qty;
+      count += item.qty;
+
+      const li = document.createElement("li");
+      li.className = "cart-item";
+      li.innerHTML = `
+        <span>${item.name} × ${item.qty}</span>
+        <span>€${(item.price * item.qty).toFixed(2)}
+          <button onclick="removeFromCart(${item.id})">✕</button>
+        </span>
+      `;
+      list.appendChild(li);
+    });
+
+    subtotalEl.textContent = `€${subtotal.toFixed(2)}`;
+    countEl.textContent = count;
+  }
+
+  document.getElementById("checkout-form").onsubmit = e => {
+    e.preventDefault();
+    const name = document.getElementById("name");
+    const email = document.getElementById("email");
+    const address = document.getElementById("address");
+    const success = document.getElementById("checkout-success");
+
+    if (!name.value || !email.value || !address.value) {
+      success.textContent = "Please fill all fields.";
+      success.style.color = "#fca5a5";
+      return;
+    }
+
+    success.textContent = "Order placed successfully!";
+    success.style.color = "#4ade80";
+    state.cart = [];
+    updateCart();
+    e.target.reset();
+  };
+
+  renderFeatured();
+  renderCatalog(products);
+  applyFilters();
+  updateCart();
+  renderRoute(location.pathname);
+</script>
+
+</body>
+</html>
